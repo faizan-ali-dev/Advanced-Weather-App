@@ -1,0 +1,362 @@
+/* Core Styling & Custom Animations for AeroCast */
+
+:root {
+  --transition-slow: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-medium: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: all 0.2s ease-out;
+}
+
+body {
+  /* Default night theme */
+  background: linear-gradient(135deg, #020617, #070a13, #0b1329, #1e1b4b);
+  background-size: 400% 400%;
+  animation: gradientBG 20s ease infinite;
+  transition: var(--transition-slow);
+}
+
+@keyframes gradientBG {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Theme Gradients */
+body.theme-sunny {
+  background: linear-gradient(135deg, #0c4a6e, #0284c7, #0284c7, #fbbf24);
+  background-size: 300% 300%;
+}
+body.theme-cloudy {
+  background: linear-gradient(135deg, #0f172a, #1e293b, #334155, #64748b);
+  background-size: 300% 300%;
+}
+body.theme-rainy {
+  background: linear-gradient(135deg, #020617, #0f172a, #1e293b, #3b82f6);
+  background-size: 300% 300%;
+}
+body.theme-snowy {
+  background: linear-gradient(135deg, #090d16, #0c4a6e, #1e293b, #7dd3fc);
+  background-size: 300% 300%;
+}
+body.theme-stormy {
+  background: linear-gradient(135deg, #030712, #0f172a, #1e1b4b, #581c87);
+  background-size: 300% 300%;
+}
+body.theme-night {
+  background: linear-gradient(135deg, #020617, #070a13, #0b1329, #1e1b4b);
+  background-size: 300% 300%;
+}
+body.theme-foggy {
+  background: linear-gradient(135deg, #090d16, #1e293b, #334155, #94a3b8);
+  background-size: 300% 300%;
+}
+
+/* Scrollbar Customization */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.3);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(14, 165, 233, 0.3);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(14, 165, 233, 0.6);
+}
+
+/* Weather Particle Overlay animations */
+
+/* 1. Rain Drops */
+.rain-drop {
+  position: absolute;
+  width: 1px;
+  height: 25px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(125, 211, 252, 0.55));
+  animation: rain-fall 1.2s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes rain-fall {
+  0% {
+    transform: translateY(-50px) rotate(15deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105vh) rotate(15deg);
+    opacity: 0;
+  }
+}
+
+/* 2. Snowflakes */
+.snowflake {
+  position: absolute;
+  background: radial-gradient(circle, #ffffff 0%, rgba(255, 255, 255, 0.1) 70%);
+  border-radius: 50%;
+  animation: snow-drift 4s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes snow-drift {
+  0% {
+    transform: translateY(-20px) translateX(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.8;
+  }
+  90% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(105vh) translateX(50px);
+    opacity: 0;
+  }
+}
+
+/* 3. Twinkling Stars */
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: white;
+  border-radius: 50%;
+  animation: star-twinkle 3s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes star-twinkle {
+  0% {
+    opacity: 0.1;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0.9;
+    transform: scale(1.3);
+  }
+}
+
+/* 4. Clouds Drift */
+.cloud-drifter {
+  position: absolute;
+  opacity: 0.08;
+  animation: cloud-drift-anim 120s linear infinite;
+  pointer-events: none;
+  filter: blur(10px);
+}
+
+@keyframes cloud-drift-anim {
+  0% {
+    transform: translateX(-150px) translateY(0px);
+  }
+  50% {
+    transform: translateX(50vw) translateY(20px);
+  }
+  100% {
+    transform: translateX(110vw) translateY(0px);
+  }
+}
+
+/* 5. Lightning Flash overlay */
+.lightning-flash {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 5;
+}
+
+.flash-active {
+  animation: flash-strike 0.5s ease-out;
+}
+
+@keyframes flash-strike {
+  0%, 100% { opacity: 0; }
+  10%, 25% { opacity: 0.45; }
+  15% { opacity: 0.1; }
+  20% { opacity: 0.6; }
+}
+
+/* 6. Sunny Sun Rays Glow */
+.sun-ray-glow {
+  position: absolute;
+  top: -10%;
+  right: -10%;
+  width: 450px;
+  height: 450px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.25) 0%, rgba(251, 191, 36, 0.05) 50%, rgba(0, 0, 0, 0) 70%);
+  animation: sun-ray-pulse 10s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes sun-ray-pulse {
+  0% {
+    transform: scale(1) translate(0, 0);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1.25) translate(-30px, 30px);
+    opacity: 0.95;
+  }
+}
+
+/* Glassmorphism custom components */
+.glass-panel {
+  background: rgba(15, 23, 42, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Autocomplete Suggestion Hover States */
+.suggestion-item {
+  transition: var(--transition-fast);
+}
+.suggestion-item:hover {
+  background: rgba(14, 165, 233, 0.15);
+  color: #fff;
+}
+
+/* Animated Weather Icon specific loops */
+.weather-svg-animate {
+  animation: float 4s ease-in-out infinite alternate;
+}
+
+@keyframes float {
+  0% { transform: translateY(0px) rotate(0deg); }
+  100% { transform: translateY(-8px) rotate(3deg); }
+}
+
+.weather-svg-spin {
+  animation: spin-slow 20s linear infinite;
+}
+
+@keyframes spin-slow {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.weather-svg-pulse {
+  animation: pulse-slow 3s ease-in-out infinite alternate;
+}
+
+@keyframes pulse-slow {
+  0% { transform: scale(0.95); opacity: 0.8; }
+  100% { transform: scale(1.05); opacity: 1; }
+}
+
+/* Button & Card Hover Transformations */
+.interactive-card {
+  transition: var(--transition-medium);
+}
+.interactive-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(14, 165, 233, 0.35);
+  box-shadow: 0 12px 24px -10px rgba(14, 165, 233, 0.15);
+}
+
+/* Modal Open state */
+.modal-show {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+.modal-show > div {
+  transform: scale(1) !important;
+}
+
+/* Speech control disabled states */
+button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Range input style */
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #38bdf8;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+/* Forecast Card styles */
+.forecast-card {
+  transition: var(--transition-medium);
+}
+.forecast-card:hover {
+  background: rgba(15, 23, 42, 0.6);
+  border-color: rgba(56, 189, 248, 0.3);
+  transform: scale(1.03);
+}
+
+/* Dynamic glow overlays */
+#bg-glow {
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.4) 0%, rgba(0, 0, 0, 0) 70%);
+}
+#bg-glow-secondary {
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.35) 0%, rgba(0, 0, 0, 0) 70%);
+}
+
+.theme-sunny #bg-glow {
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.45) 0%, rgba(0, 0, 0, 0) 70%);
+}
+.theme-rainy #bg-glow {
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.35) 0%, rgba(0, 0, 0, 0) 70%);
+}
+.theme-snowy #bg-glow {
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.4) 0%, rgba(0, 0, 0, 0) 70%);
+}
+.theme-stormy #bg-glow {
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.4) 0%, rgba(0, 0, 0, 0) 70%);
+}
+.theme-foggy #bg-glow {
+  background: radial-gradient(circle, rgba(148, 163, 184, 0.35) 0%, rgba(0, 0, 0, 0) 70%);
+}
+
+/* Voice Search Waveform Visuals */
+.voice-bar {
+  animation: voice-pulse 1s ease-in-out infinite alternate;
+}
+.voice-bar:nth-child(1) { animation-delay: 0.1s; }
+.voice-bar:nth-child(2) { animation-delay: 0.3s; }
+.voice-bar:nth-child(3) { animation-delay: 0s; }
+.voice-bar:nth-child(4) { animation-delay: 0.4s; }
+.voice-bar:nth-child(5) { animation-delay: 0.2s; }
+
+@keyframes voice-pulse {
+  0% { height: 8px; }
+  100% { height: 32px; }
+}
+
+/* Active Forecast Card Glow */
+.forecast-card.active-forecast {
+  box-shadow: 0 0 15px rgba(14, 165, 233, 0.35);
+  animation: card-active-glow 2s infinite alternate;
+}
+
+@keyframes card-active-glow {
+  0% {
+    box-shadow: 0 0 8px rgba(14, 165, 233, 0.2);
+    border-color: rgba(56, 189, 248, 0.6);
+  }
+  100% {
+    box-shadow: 0 0 20px rgba(14, 165, 233, 0.5);
+    border-color: rgba(56, 189, 248, 0.9);
+  }
+}
+

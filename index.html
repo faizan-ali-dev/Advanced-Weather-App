@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AeroCast - Advanced Weather Experience</title>
+  <meta name="description" content="A gorgeous, interactive weather dashboard with real-time updates, voice narration, motivational quotes, and beautiful CSS-based weather animations.">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Outfit', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              500: '#0284c7',
+              600: '#0270a8',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="h-full w-full bg-slate-950 text-slate-100 overflow-x-hidden font-sans antialiased transition-colors duration-1000">
+
+  <!-- Dynamic Weather Canvas (Contains animated CSS particles/layers) -->
+  <div id="weather-canvas" class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+    <!-- Elements will be spawned here dynamically based on weather code -->
+  </div>
+  
+  <!-- Ambient background glow effect -->
+  <div id="bg-glow" class="fixed -top-40 -left-40 w-96 h-96 rounded-full blur-[120px] opacity-30 pointer-events-none transition-all duration-1000 z-0"></div>
+  <div id="bg-glow-secondary" class="fixed -bottom-40 -right-40 w-96 h-96 rounded-full blur-[120px] opacity-20 pointer-events-none transition-all duration-1000 z-0"></div>
+
+  <!-- App Shell -->
+  <div class="relative z-10 flex flex-col min-h-full px-4 py-6 md:p-8 max-w-7xl mx-auto justify-between">
+    
+    <!-- Top Header -->
+    <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-400 to-indigo-500 flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <i data-lucide="cloud-lightning" class="w-7 h-7 text-white animate-pulse"></i>
+        </div>
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-sky-100 to-sky-300">AeroCast</h1>
+          <p class="text-xs text-sky-200/60 font-medium">Next-Gen Weather System</p>
+        </div>
+      </div>
+      
+      <!-- Right controls (Search + Settings) -->
+      <div class="flex items-center gap-3 w-full md:w-auto">
+        <!-- Search Form Container -->
+        <div class="relative flex-1 md:w-80 z-50">
+          <form id="search-form" class="relative flex items-center">
+            <input 
+              type="text" 
+              id="search-input" 
+              placeholder="Search for a city..." 
+              autocomplete="off"
+              class="w-full pl-10 pr-20 py-2.5 bg-slate-900/60 hover:bg-slate-900/80 focus:bg-slate-900 border border-slate-700/50 focus:border-sky-500/80 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 backdrop-blur-md transition-all duration-300"
+            />
+            <div class="absolute left-3.5 text-slate-400">
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </div>
+            
+            <!-- Quick Actions Inside Input -->
+            <div class="absolute right-2 flex items-center gap-1">
+              <button 
+                type="button" 
+                id="voice-search-btn" 
+                title="Voice Search"
+                class="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-sky-400 transition-colors duration-200"
+              >
+                <i data-lucide="mic" class="w-4 h-4"></i>
+              </button>
+              <button 
+                type="submit" 
+                id="search-btn" 
+                title="Search City"
+                class="p-1.5 hover:bg-sky-500 rounded-lg text-slate-400 hover:text-white transition-all duration-200"
+              >
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </form>
+          
+          <!-- Search Suggestions Dropdown -->
+          <div 
+            id="search-suggestions" 
+            class="absolute top-full left-0 right-0 mt-2 bg-slate-900/95 border border-slate-700/60 rounded-xl overflow-hidden shadow-2xl backdrop-blur-xl hidden z-50 transition-all duration-200"
+          >
+            <!-- Suggestions will be generated here -->
+          </div>
+        </div>
+        
+        <!-- Settings Toggle -->
+        <button 
+          id="settings-toggle-btn"
+          class="p-3 bg-slate-900/60 hover:bg-slate-900 border border-slate-700/50 hover:border-slate-600 rounded-xl text-slate-300 hover:text-sky-400 backdrop-blur-md transition-all duration-300"
+          title="Settings"
+        >
+          <i data-lucide="settings" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col gap-6 z-10">
+      
+      <!-- Recent Searches / Quick Links -->
+      <div id="recent-searches-container" class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+        <span class="font-medium mr-1 flex items-center gap-1">
+          <i data-lucide="history" class="w-3.5 h-3.5"></i> Recent:
+        </span>
+        <div id="recent-searches-list" class="flex flex-wrap gap-2">
+          <!-- Recent search badges go here -->
+          <span class="text-slate-500 italic">No recent searches</span>
+        </div>
+      </div>
+      
+      <!-- Dashboard Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- LEFT PANEL: Primary Weather Card (glassmorphic) -->
+        <div class="lg:col-span-5 flex flex-col gap-6">
+          <div class="relative overflow-hidden rounded-3xl bg-slate-900/40 border border-slate-700/30 backdrop-blur-2xl shadow-xl p-6 md:p-8 flex flex-col justify-between min-h-[420px] transition-all duration-500 hover:border-slate-700/50">
+            <!-- Glass gloss overlays -->
+            <div class="absolute inset-0 bg-gradient-to-b from-white/5 to-transparent pointer-events-none"></div>
+            
+            <!-- Card Header -->
+            <div class="flex items-start justify-between relative z-10">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 id="weather-location" class="text-3xl font-extrabold text-white leading-tight">Loading City...</h2>
+                  <button id="back-to-current-btn" class="hidden text-[10px] bg-sky-500/20 hover:bg-sky-500/40 text-sky-300 hover:text-white border border-sky-500/30 px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition-all duration-200" title="Return to current weather">
+                    <i data-lucide="arrow-left" class="w-3 h-3"></i> Current
+                  </button>
+                </div>
+                <p id="weather-date" class="text-sm text-slate-400 font-medium mt-1">Wednesday, Jun 3</p>
+              </div>
+              <span id="weather-time" class="text-xs bg-slate-800/80 px-2.5 py-1 rounded-full text-sky-300 font-semibold tracking-wider uppercase border border-slate-700/50">12:00 PM</span>
+            </div>
+            
+            <!-- Temperature and Large Icon -->
+            <div class="flex items-center justify-between my-8 relative z-10">
+              <div class="flex flex-col">
+                <div class="flex items-start">
+                  <span id="weather-temp" class="text-7xl md:text-8xl font-black tracking-tighter text-white">--</span>
+                  <span id="weather-unit" class="text-3xl font-bold text-sky-400 mt-2">°C</span>
+                </div>
+                <div class="mt-2 flex items-center gap-2">
+                  <span id="weather-desc" class="text-lg font-semibold text-slate-200">Weather Condition</span>
+                </div>
+              </div>
+              
+              <!-- Large Animated Icon Container -->
+              <div id="weather-icon-container" class="w-32 h-32 flex items-center justify-center filter drop-shadow-[0_8px_16px_rgba(14,165,233,0.3)] select-none">
+                <!-- SVG Icon loaded dynamically -->
+                <i data-lucide="cloud-sun" class="w-24 h-24 text-sky-400 animate-bounce"></i>
+              </div>
+            </div>
+            
+            <!-- Card Footer: Min/Max temp + Speech narration triggers -->
+            <div class="border-t border-slate-800/80 pt-5 flex items-center justify-between relative z-10">
+              <div class="flex items-center gap-4 text-sm">
+                <div class="flex items-center gap-1.5 text-rose-400">
+                  <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                  <span>High: <strong id="weather-temp-max" class="font-bold">--°</strong></span>
+                </div>
+                <div class="h-4 w-px bg-slate-800"></div>
+                <div class="flex items-center gap-1.5 text-sky-400">
+                  <i data-lucide="arrow-down" class="w-4 h-4"></i>
+                  <span>Low: <strong id="weather-temp-min" class="font-bold">--°</strong></span>
+                </div>
+              </div>
+              
+              <!-- Instant TTS narration trigger button -->
+              <button 
+                id="voice-narrate-quick-btn" 
+                title="Listen to Weather Report"
+                class="flex items-center gap-2 bg-sky-500 hover:bg-sky-400 text-white font-semibold text-xs px-3.5 py-2 rounded-xl shadow-lg shadow-sky-500/20 active:scale-95 transition-all duration-200"
+              >
+                <i data-lucide="volume-2" class="w-4 h-4 animate-pulse"></i>
+                <span>Listen</span>
+              </button>
+            </div>
+          </div>
+          
+          <!-- Motivational Quotes Section (FR 3.2.6) -->
+          <div id="quote-card" class="rounded-2xl bg-gradient-to-r from-indigo-950/40 to-slate-900/40 border border-slate-800/80 p-5 backdrop-blur-xl relative overflow-hidden transition-all duration-500 hover:border-indigo-500/20">
+            <div class="absolute -right-10 -bottom-10 w-24 h-24 bg-indigo-500/5 rounded-full blur-2xl"></div>
+            <div class="flex items-start gap-3">
+              <span class="text-indigo-400 text-3xl font-serif leading-none select-none">“</span>
+              <div class="flex-1">
+                <p id="quote-text" class="text-sm text-slate-300 italic font-medium leading-relaxed">
+                  "Wherever you go, no matter what the weather, always bring your own sunshine."
+                </p>
+                <p id="quote-author" class="text-[10px] text-indigo-400 uppercase tracking-widest font-bold mt-2 text-right">— Anthony J. D'Angelo</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- RIGHT PANEL: Detailed Weather Metrics & 7-Day Forecast -->
+        <div class="lg:col-span-7 flex flex-col gap-6">
+          
+          <!-- Weather Detail Grid (FR 3.2.3) -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            
+            <!-- Humidity Card -->
+            <div class="bg-slate-900/30 border border-slate-700/20 rounded-2xl p-4 backdrop-blur-md hover:border-slate-700/40 transition-all duration-300 flex flex-col justify-between h-28">
+              <div class="flex justify-between items-center text-slate-400">
+                <span class="text-xs font-semibold uppercase tracking-wider">Humidity</span>
+                <i data-lucide="droplet" class="w-4.5 h-4.5 text-blue-400"></i>
+              </div>
+              <div>
+                <span id="metric-humidity" class="text-2xl font-bold text-white">--</span>
+                <span class="text-xs text-slate-400 font-medium ml-0.5">%</span>
+              </div>
+              <p class="text-[10px] text-slate-400 mt-1 truncate" id="metric-humidity-desc">Loading...</p>
+            </div>
+            
+            <!-- Wind Speed Card -->
+            <div class="bg-slate-900/30 border border-slate-700/20 rounded-2xl p-4 backdrop-blur-md hover:border-slate-700/40 transition-all duration-300 flex flex-col justify-between h-28">
+              <div class="flex justify-between items-center text-slate-400">
+                <span class="text-xs font-semibold uppercase tracking-wider">Wind</span>
+                <i data-lucide="wind" class="w-4.5 h-4.5 text-teal-400 animate-spin" style="animation-duration: 6s"></i>
+              </div>
+              <div>
+                <span id="metric-wind" class="text-2xl font-bold text-white">--</span>
+                <span id="metric-wind-unit" class="text-xs text-slate-400 font-medium ml-0.5">km/h</span>
+              </div>
+              <p class="text-[10px] text-slate-400 mt-1 truncate" id="metric-wind-dir">Direction: --</p>
+            </div>
+            
+            <!-- UV Index Card -->
+            <div class="bg-slate-900/30 border border-slate-700/20 rounded-2xl p-4 backdrop-blur-md hover:border-slate-700/40 transition-all duration-300 flex flex-col justify-between h-28">
+              <div class="flex justify-between items-center text-slate-400">
+                <span class="text-xs font-semibold uppercase tracking-wider">UV Index</span>
+                <i data-lucide="sun" class="w-4.5 h-4.5 text-amber-400"></i>
+              </div>
+              <div>
+                <span id="metric-uv" class="text-2xl font-bold text-white">--</span>
+              </div>
+              <p class="text-[10px] text-slate-400 mt-1 truncate" id="metric-uv-desc">Loading...</p>
+            </div>
+            
+            <!-- Air Pressure Card -->
+            <div class="bg-slate-900/30 border border-slate-700/20 rounded-2xl p-4 backdrop-blur-md hover:border-slate-700/40 transition-all duration-300 flex flex-col justify-between h-28">
+              <div class="flex justify-between items-center text-slate-400">
+                <span class="text-xs font-semibold uppercase tracking-wider">Pressure</span>
+                <i data-lucide="gauge" class="w-4.5 h-4.5 text-emerald-400"></i>
+              </div>
+              <div>
+                <span id="metric-pressure" class="text-2xl font-bold text-white">--</span>
+                <span class="text-xs text-slate-400 font-medium ml-0.5">hPa</span>
+              </div>
+              <p class="text-[10px] text-slate-400 mt-1 truncate" id="metric-pressure-desc">Loading...</p>
+            </div>
+            
+            <!-- Cloud Cover Card -->
+            <div class="bg-slate-900/30 border border-slate-700/20 rounded-2xl p-4 backdrop-blur-md hover:border-slate-700/40 transition-all duration-300 flex flex-col justify-between h-28">
+              <div class="flex justify-between items-center text-slate-400">
+                <span class="text-xs font-semibold uppercase tracking-wider">Cloudiness</span>
+                <i data-lucide="cloud" class="w-4.5 h-4.5 text-slate-300"></i>
+              </div>
+              <div>
+                <span id="metric-cloudiness" class="text-2xl font-bold text-white">--</span>
+                <span class="text-xs text-slate-400 font-medium ml-0.5">%</span>
+              </div>
+              <p class="text-[10px] text-slate-400 mt-1 truncate" id="metric-cloud-desc">Loading...</p>
+            </div>
+            
+            <!-- Sunrise / Sunset Card -->
+            <div class="bg-slate-900/30 border border-slate-700/20 rounded-2xl p-4 backdrop-blur-md hover:border-slate-700/40 transition-all duration-300 flex flex-col justify-between h-28 col-span-2 sm:col-span-1">
+              <div class="flex justify-between items-center text-slate-400">
+                <span class="text-xs font-semibold uppercase tracking-wider">Sun Cycle</span>
+                <i data-lucide="sunset" class="w-4.5 h-4.5 text-orange-400"></i>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-400 flex items-center gap-1"><i data-lucide="sunrise" class="w-3 h-3 text-amber-400"></i> Up:</span>
+                  <span id="metric-sunrise" class="font-bold text-white">--:--</span>
+                </div>
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-400 flex items-center gap-1"><i data-lucide="sunset" class="w-3 h-3 text-orange-400"></i> Down:</span>
+                  <span id="metric-sunset" class="font-bold text-white">--:--</span>
+                </div>
+              </div>
+              <div class="text-[9px] text-slate-400 mt-1 flex justify-between" id="sun-status-label">
+                <span>Cycle Times</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Extended 7-Day Forecast Grid -->
+          <div class="bg-slate-900/40 border border-slate-700/30 rounded-3xl p-6 backdrop-blur-xl shadow-xl transition-all duration-500">
+            <div class="flex justify-between items-center mb-4">
+              <h3 class="font-bold text-lg text-white flex items-center gap-2">
+                <i data-lucide="calendar-days" class="w-5 h-5 text-sky-400"></i> 7-Day Forecast
+              </h3>
+              <span class="text-[10px] text-slate-400 bg-slate-800/80 border border-slate-700/50 px-2 py-1 rounded-full uppercase tracking-wider">Weekly Trends</span>
+            </div>
+            
+            <!-- Horizontal Scrollable Container / Grid -->
+            <div id="forecast-cards-container" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3 overflow-x-auto pb-1 scrollbar-thin">
+              <!-- Cards will be injected dynamically -->
+              <!-- Sample Loader States -->
+              <div class="bg-slate-800/30 border border-slate-700/10 rounded-xl p-3 flex flex-col items-center justify-center animate-pulse h-36">
+                <div class="w-8 h-8 rounded-full bg-slate-700/50 mb-2"></div>
+                <div class="w-12 h-3 bg-slate-700/50 rounded mb-1"></div>
+                <div class="w-8 h-4 bg-slate-700/50 rounded"></div>
+              </div>
+              <div class="bg-slate-800/30 border border-slate-700/10 rounded-xl p-3 flex flex-col items-center justify-center animate-pulse h-36">
+                <div class="w-8 h-8 rounded-full bg-slate-700/50 mb-2"></div>
+                <div class="w-12 h-3 bg-slate-700/50 rounded mb-1"></div>
+                <div class="w-8 h-4 bg-slate-700/50 rounded"></div>
+              </div>
+              <div class="bg-slate-800/30 border border-slate-700/10 rounded-xl p-3 flex flex-col items-center justify-center animate-pulse h-36">
+                <div class="w-8 h-8 rounded-full bg-slate-700/50 mb-2"></div>
+                <div class="w-12 h-3 bg-slate-700/50 rounded mb-1"></div>
+                <div class="w-8 h-4 bg-slate-700/50 rounded"></div>
+              </div>
+              <div class="bg-slate-800/30 border border-slate-700/10 rounded-xl p-3 flex flex-col items-center justify-center animate-pulse h-36">
+                <div class="w-8 h-8 rounded-full bg-slate-700/50 mb-2"></div>
+                <div class="w-12 h-3 bg-slate-700/50 rounded mb-1"></div>
+                <div class="w-8 h-4 bg-slate-700/50 rounded"></div>
+              </div>
+              <div class="bg-slate-800/30 border border-slate-700/10 rounded-xl p-3 flex flex-col items-center justify-center animate-pulse h-36">
+                <div class="w-8 h-8 rounded-full bg-slate-700/50 mb-2"></div>
+                <div class="w-12 h-3 bg-slate-700/50 rounded mb-1"></div>
+                <div class="w-8 h-4 bg-slate-700/50 rounded"></div>
+              </div>
+              <div class="bg-slate-800/30 border border-slate-700/10 rounded-xl p-3 flex flex-col items-center justify-center animate-pulse h-36">
+                <div class="w-8 h-8 rounded-full bg-slate-700/50 mb-2"></div>
+                <div class="w-12 h-3 bg-slate-700/50 rounded mb-1"></div>
+                <div class="w-8 h-4 bg-slate-700/50 rounded"></div>
+              </div>
+              <div class="bg-slate-800/30 border border-slate-700/10 rounded-xl p-3 flex flex-col items-center justify-center animate-pulse h-36">
+                <div class="w-8 h-8 rounded-full bg-slate-700/50 mb-2"></div>
+                <div class="w-12 h-3 bg-slate-700/50 rounded mb-1"></div>
+                <div class="w-8 h-4 bg-slate-700/50 rounded"></div>
+              </div>
+            </div>
+          </div>
+          
+        </div>
+      </div>
+
+      <!-- TTS / Voice Narration Controller Panel (Feature #2) -->
+      <div class="bg-slate-900/40 border border-slate-700/30 rounded-3xl p-5 md:p-6 backdrop-blur-xl shadow-xl transition-all duration-500 hover:border-slate-700/50">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-sky-500/10 flex items-center justify-center text-sky-400">
+              <i data-lucide="speech" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-sm text-white">Voice Narration System</h3>
+              <p class="text-xs text-slate-400 mt-0.5" id="speech-status">Status: Ready to narrate weather</p>
+            </div>
+          </div>
+          
+          <!-- Narration Controls -->
+          <div class="flex flex-wrap items-center gap-3">
+            
+            <!-- Voice Selector -->
+            <div class="flex flex-col gap-1 w-full sm:w-48">
+              <label for="voice-select" class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Select Voice</label>
+              <select 
+                id="voice-select" 
+                class="bg-slate-800 border border-slate-700/60 rounded-lg text-xs px-2.5 py-1.5 focus:outline-none focus:border-sky-500 text-slate-200 transition-colors"
+              >
+                <!-- Dynamically loaded voices -->
+                <option value="">Default System Voice</option>
+              </select>
+            </div>
+
+            <!-- Speech Parameters -->
+            <div class="flex gap-4 items-center flex-1 sm:flex-initial">
+              <div class="flex flex-col gap-1 w-20">
+                <label for="speech-rate" class="text-[10px] uppercase font-bold text-slate-500 tracking-wider flex justify-between">
+                  <span>Speed</span>
+                  <span id="rate-value" class="text-sky-400 font-bold">1x</span>
+                </label>
+                <input 
+                  type="range" 
+                  id="speech-rate" 
+                  min="0.5" 
+                  max="2.0" 
+                  step="0.1" 
+                  value="1.0"
+                  class="accent-sky-500 h-1 bg-slate-800 rounded-lg cursor-pointer"
+                />
+              </div>
+
+              <div class="flex flex-col gap-1 w-20">
+                <label for="speech-pitch" class="text-[10px] uppercase font-bold text-slate-500 tracking-wider flex justify-between">
+                  <span>Pitch</span>
+                  <span id="pitch-value" class="text-sky-400 font-bold">1x</span>
+                </label>
+                <input 
+                  type="range" 
+                  id="speech-pitch" 
+                  min="0.5" 
+                  max="2.0" 
+                  step="0.1" 
+                  value="1.0"
+                  class="accent-sky-500 h-1 bg-slate-800 rounded-lg cursor-pointer"
+                />
+              </div>
+            </div>
+
+            <!-- Control Buttons -->
+            <div class="flex items-center gap-1.5 mt-2 sm:mt-0">
+              <button 
+                id="voice-speak-btn"
+                title="Play Narration"
+                class="p-2.5 bg-sky-500 hover:bg-sky-400 text-white rounded-xl shadow-lg shadow-sky-500/10 active:scale-95 transition-all"
+              >
+                <i data-lucide="play" class="w-4 h-4"></i>
+              </button>
+              
+              <button 
+                id="voice-pause-btn"
+                title="Pause Narration"
+                class="p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl active:scale-95 transition-all"
+                disabled
+              >
+                <i data-lucide="pause" class="w-4 h-4"></i>
+              </button>
+              
+              <button 
+                id="voice-stop-btn"
+                title="Stop Narration"
+                class="p-2.5 bg-slate-800 hover:bg-rose-950/40 text-slate-400 hover:text-rose-400 rounded-xl active:scale-95 transition-all"
+                disabled
+              >
+                <i data-lucide="square" class="w-4 h-4"></i>
+              </button>
+            </div>
+            
+          </div>
+        </div>
+      </div>
+      
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-8 pt-4 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 z-10">
+      <p>&copy; 2026 AeroCast. Designed by Muhammad Junaid. Powered by Open-Meteo API.</p>
+      <div class="flex gap-4">
+        <a href="#" class="hover:text-sky-400 transition-colors">Documentation</a>
+        <span>&bull;</span>
+        <a href="#" class="hover:text-sky-400 transition-colors">Privacy Policy</a>
+        <span>&bull;</span>
+        <a href="#" id="clear-cache-btn" class="hover:text-rose-400 transition-colors">Reset Application</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div 
+    id="settings-modal" 
+    class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-[999] opacity-0 pointer-events-none transition-all duration-300"
+  >
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-sm max-h-[85vh] flex flex-col overflow-hidden shadow-2xl relative">
+      <div class="p-4 border-b border-slate-800 flex justify-between items-center flex-shrink-0">
+        <h3 class="font-extrabold text-sm text-white flex items-center gap-2">
+          <i data-lucide="sliders" class="w-4 h-4 text-sky-400"></i> Settings & Preferences
+        </h3>
+        <button id="settings-close-btn" class="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-400 hover:text-white transition-colors">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      
+      <div class="p-4 flex-1 overflow-y-auto flex flex-col gap-3 scrollbar-thin">
+        
+        <!-- Side-by-side Units Selection -->
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Temperature Unit -->
+          <div class="flex flex-col gap-1.5">
+            <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Temp Unit</span>
+            <div class="grid grid-cols-2 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+              <button 
+                id="unit-celsius-btn" 
+                class="py-1.5 rounded-lg font-bold text-xs bg-sky-500 text-white shadow-md transition-all duration-200"
+              >
+                °C
+              </button>
+              <button 
+                id="unit-fahrenheit-btn" 
+                class="py-1.5 rounded-lg font-bold text-xs text-slate-400 hover:text-slate-200 transition-all duration-200"
+              >
+                °F
+              </button>
+            </div>
+          </div>
+
+          <!-- Wind speed Unit -->
+          <div class="flex flex-col gap-1.5">
+            <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Wind Unit</span>
+            <div class="grid grid-cols-2 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+              <button 
+                id="unit-kmh-btn" 
+                class="py-1.5 rounded-lg font-bold text-xs bg-sky-500 text-white shadow-md transition-all duration-200"
+              >
+                km/h
+              </button>
+              <button 
+                id="unit-mph-btn" 
+                class="py-1.5 rounded-lg font-bold text-xs text-slate-400 hover:text-slate-200 transition-all duration-200"
+              >
+                mph
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Speech Options -->
+        <div class="flex flex-col gap-1.5">
+          <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Voice Preferences</span>
+          <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800">
+            <div class="flex flex-col">
+              <span class="text-xs font-semibold text-white">Auto-speak report</span>
+              <span class="text-[9px] text-slate-500">Read aloud on search</span>
+            </div>
+            <button 
+              id="autoplay-toggle-btn"
+              class="w-11 h-6 bg-slate-800 rounded-full p-0.5 relative transition-colors duration-200 focus:outline-none flex-shrink-0"
+            >
+              <div id="autoplay-toggle-circle" class="w-5 h-5 bg-slate-400 rounded-full shadow-md transition-transform duration-200 transform translate-x-0"></div>
+            </button>
+          </div>
+        </div>
+
+        <!-- API Configuration Option (Advanced) -->
+        <div class="flex flex-col gap-2">
+          <div class="flex justify-between items-center">
+            <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Weather Data Provider</span>
+            <span class="text-[8px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded-full font-bold">Advanced</span>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <select 
+              id="api-provider-select" 
+              class="bg-slate-950 border border-slate-800 rounded-xl text-xs px-3 py-2 focus:outline-none focus:border-sky-500 text-slate-300"
+            >
+              <option value="open-meteo">Open-Meteo (Default)</option>
+              <option value="openweathermap">OpenWeatherMap API</option>
+            </select>
+            <input 
+              type="password" 
+              id="api-key-input" 
+              placeholder="Enter OpenWeatherMap API Key..." 
+              class="bg-slate-950 border border-slate-800 focus:border-sky-500/80 rounded-xl text-xs px-3 py-2 placeholder-slate-600 focus:outline-none hidden"
+            />
+          </div>
+        </div>
+      </div>
+      
+      <div class="p-4 bg-slate-950 border-t border-slate-800 flex gap-3 flex-shrink-0">
+        <button 
+          id="settings-save-btn" 
+          class="flex-1 py-2 bg-sky-500 hover:bg-sky-400 text-white rounded-xl font-bold text-xs shadow-lg shadow-sky-500/15 active:scale-[0.98] transition-all"
+        >
+          Save Changes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VOICE INPUT MODAL (LISTENING STATE OVERLAY) -->
+  <div 
+    id="voice-input-modal" 
+    class="fixed inset-0 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 z-[9999] opacity-0 pointer-events-none transition-all duration-300"
+  >
+    <div class="flex flex-col items-center text-center gap-6 max-w-sm">
+      <div class="relative">
+        <!-- Pulse Rings -->
+        <div class="absolute inset-0 bg-sky-500/20 rounded-full scale-110 animate-ping" style="animation-duration: 2s;"></div>
+        <div class="absolute inset-0 bg-sky-500/10 rounded-full scale-150 animate-ping" style="animation-duration: 3s;"></div>
+        <div class="w-24 h-24 bg-gradient-to-tr from-sky-400 to-indigo-500 rounded-full flex items-center justify-center shadow-xl shadow-sky-500/30 relative z-10 animate-pulse">
+          <i data-lucide="mic" class="w-10 h-10 text-white"></i>
+        </div>
+      </div>
+      <div>
+        <h3 class="font-extrabold text-xl text-white">Listening...</h3>
+        <p class="text-sm text-slate-400 mt-2">Try saying: "Weather in Tokyo" or "Show forecast for New York"</p>
+        <p id="voice-recognized-text" class="text-xs text-sky-400 font-semibold italic mt-4 min-h-[1.5rem]">"..."</p>
+        <!-- Dynamic Audio Waveform Equalizer -->
+        <div id="voice-waveform" class="flex items-end justify-center gap-1.5 h-10 mt-6">
+          <div class="voice-bar w-1.5 bg-sky-400 rounded-full"></div>
+          <div class="voice-bar w-1.5 bg-sky-400 rounded-full"></div>
+          <div class="voice-bar w-1.5 bg-sky-500 rounded-full"></div>
+          <div class="voice-bar w-1.5 bg-indigo-400 rounded-full"></div>
+          <div class="voice-bar w-1.5 bg-indigo-500 rounded-full"></div>
+        </div>
+      </div>
+      <button 
+        id="voice-cancel-btn" 
+        class="px-6 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl font-semibold text-xs border border-slate-700/50 active:scale-95 transition-all"
+      >
+        Cancel
+      </button>
+    </div>
+  </div>
+
+  <!-- FLOATING SYSTEM ERROR TOAST -->
+  <div 
+    id="error-toast" 
+    class="fixed bottom-6 right-6 max-w-md bg-rose-950/90 border border-rose-800/80 rounded-2xl shadow-2xl p-4 flex gap-3.5 backdrop-blur-xl z-[9999] translate-y-24 opacity-0 transition-all duration-300 cursor-pointer pointer-events-none"
+  >
+    <div class="w-9 h-9 rounded-lg bg-rose-500/10 flex items-center justify-center text-rose-400 flex-shrink-0">
+      <i data-lucide="alert-circle" class="w-5 h-5"></i>
+    </div>
+    <div class="flex-1">
+      <h4 class="font-bold text-sm text-rose-200" id="error-title">Search Error</h4>
+      <p class="text-xs text-rose-300/80 mt-0.5 leading-relaxed" id="error-message">Could not find that location. Please try checking spelling.</p>
+    </div>
+    <button id="error-close-btn" class="text-rose-400 hover:text-rose-200 p-0.5 self-start">
+      <i data-lucide="x" class="w-4 h-4"></i>
+    </button>
+  </div>
+
+  <!-- Core Scripts -->
+  <script src="app.js"></script>
+</body>
+</html>
